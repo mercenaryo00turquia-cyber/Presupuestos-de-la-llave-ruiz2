@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestor de Presupuestos (Local)</title>
+
+    <!-- Estilos y Fuentes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --surface: #ffffff;
+            --background: #f1f5f9;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --radius: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        /* Hoja del Presupuesto (Layout Principal) */
+        .sheet {
+            max-width: 210mm;
+            /* A4 width approx */
+            margin: 0 auto;
+            background: var(--surface);
+            padding: 40px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            position: relative;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 24px;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .meta {
+            text-align: right;
+        }
+
+        .meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+
+        .meta-label {
+            font-size: 14px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .meta-value {
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        input.clean-input {
+            border: 1px solid transparent;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-family: inherit;
+            font-size: inherit;
+            font-weight: inherit;
+            color: inherit;
+            text-align: right;
+            width: 150px;
+            transition: all 0.2s;
+        }
+
+        input.clean-input:hover {
+            border-color: var(--border);
+            background: #f8fafc;
+        }
+
+        input.clean-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: #fff;
+        }
+
+        /* Secciones */
+        section {
+            margin-bottom: 30px;
+        }
+
+        h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 5px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            ring: 2px solid var(--primary);
+        }
+
+        /* Tabla Artículos */
+        table.data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        table.data-table th {
+            text-align: left;
+            padding: 10px;
+            background: #f8fafc;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+        }
+
+        table.data-table td {
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+
+        table.data-table input {
+            width: 100%;
+            border: 1px solid transparent;
+            padding: 6px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        table.data-table input:hover,
+        table.data-table input:focus {
+            border-color: var(--border);
+            background: #f8fafc;
+        }
+
+        .col-w-sm {
+            width: 80px;
+        }
+
+        .col-w-md {
+            width: 120px;
+        }
+
+        .col-right {
+            text-align: right;
+        }
+
+        .col-center {
+            text-align: center;
+        }
+
+        .totals {
+            margin-top: 20px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .totals-box {
+            width: 300px;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .total-row.final {
+            border-bottom: none;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary);
+            border-top: 2px solid var(--border);
+        }
+
+        /* Botonera (No Impresión) */
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--surface);
+            padding: 10px 20px;
+            border-radius: 99px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+            border: 1px solid var(--border);
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: 500;
+            cursor: pointer;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn.secondary {
+            background: white;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn.secondary:hover {
+            background: #f8fafc;
+        }
+
+        .btn.danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn.success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-icon {
+            padding: 8px;
+            border-radius: 50%;
+        }
+
+        /* Modales */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal-card {
+            background: var(--surface);
+            width: 100%;
+            max-width: 900px;
+            max-height: 85vh;
+            border-radius: 12px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .modal-body {
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        /* Estados en Historial */
+        tr.state-aceptado {
+            background-color: #f0fdf4;
+        }
+
+        tr.state-no-aceptado {
+            background-color: #fef2f2;
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-ok {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .badge-no {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .badge-pend {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        /* Utilidades Print */
+        @page {
+            margin: 0;
+            size: auto;
+        }
+
+        @media print {
+            body {
+                margin: 0;
+                padding: 0;
+                background: white;
+            }
+
+            .sheet {
+                box-shadow: none;
+                max-width: 100%;
+                width: 100%;
+                padding: 20mm;
+                margin: 0;
+                border-radius: 0;
+            }
+
+            .no-print,
+            .controls,
+            .modal-overlay {
+                display: none !important;
+            }
+
+            input {
+                border: none !important;
+                padding: 0 !important;
+                background: transparent !important;
+            }
+
+            /* Nota: los encabezados/pies del navegador se desactivan en el diálogo de impresión (Chrome/Edge). */
+}
+    </style>
+</head>
+
+<body>
+
+    <!-- APP CONTENT (Always visible in Local version) -->
+    <div id="appContent">
+        <!-- Layout Hoja A4 -->
+        <div class="sheet">
+            <header>
+                <div class="brand">
+                    <h1>Presupuesto</h1>
+                    <!-- Espacio Logo si se desea -->
+                </div>
+                <div class="meta">
+                    <div class="meta-row">
+                        <span class="meta-label">Número:</span>
+                        <input type="text" id="docNumero" class="clean-input" value="P-0001">
+                    </div>
+                    <div class="meta-row">
+                        <span class="meta-label">Fecha:</span>
+                        <input type="text" id="docFecha" class="clean-input" readonly>
+                    </div>
+                </div>
+            </header>
+
+            <div class="grid-2">
+                <!-- Cliente -->
+                <section>
+                    <div
+                        style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); margin-bottom:15px; padding-bottom:5px;">
+                        <h2 style="border:none; margin:0;">Datos del Cliente</h2>
+                        <button class="btn secondary no-print" id="btnOpenClientes"
+                            style="padding:4px 10px; font-size:11px;">Buscar</button>
+                    </div>
+
+                    <div class="form-group">
+                        <input type="text" id="cliNombre" placeholder="Nombre / Razón Social">
+                    </div>
+                    <div class="form-group">
+                        <input type="text" id="cliNif" placeholder="NIF / CIF">
+                    </div>
+                    <div class="form-group">
+                        <input type="text" id="cliDireccion" placeholder="Dirección">
+                    </div>
+                    <div class="form-group">
+                        <input type="text" id="cliContacto" placeholder="Teléfono / Email">
+                    </div>
+                </section>
+            </div>
+
+            <section>
+                <h2>Conceptos</h2>
+                <div class="no-print" style="margin-bottom:10px; display:flex; gap:10px;">
+                    <button class="btn secondary" id="btnAddLinea">+ Línea</button>
+                    <button class="btn secondary" id="btnOpenCatalogo">Catálogo</button>
+                    <button class="btn secondary" id="btnCleanLines">Limpiar</button>
+                </div>
+
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th class="col-w-sm">Cód.</th>
+                            <th>Descripción</th>
+                            <th class="col-w-sm col-center">Cant.</th>
+                            <th class="col-w-md col-right">Precio</th>
+                            <th class="col-w-md col-right">Total</th>
+                            <th class="col-w-sm col-center no-print"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="linesBody"></tbody>
+                </table>
+
+                <div class="totals">
+                    <div class="totals-box">
+                        <div class="total-row">
+                            <span>Base Imponible</span>
+                            <span id="lblBase">0.00 €</span>
+                        </div>
+                        <div class="total-row final">
+                            <span>TOTAL</span>
+                            <span id="lblTotal">0.00 €</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Controles Inferiores Flotantes -->
+        <div class="controls no-print">
+            <button class="btn" id="btnGuardar">Guardar</button>
+            <button class="btn secondary" id="btnNuevo">Nuevo</button>
+            <div style="width:1px; background:var(--border); margin:0 10px;"></div>
+            <button class="btn secondary" id="btnHistorial">Historial</button>
+            <button class="btn secondary" id="btnSync">Backup</button>
+            <div style="width:1px; background:var(--border); margin:0 10px;"></div>
+            <button class="btn secondary" id="btnPrint">Imprimir</button>
+            <button class="btn secondary" id="btnWhat">WhatsApp</button>
+            <div style="width:1px; background:var(--border); margin:0 10px;"></div>
+            <button class="btn danger" id="btnCerrar">Cerrar</button>
+        </div>
+    </div>
+
+
+    <!-- MODAL HISTORIAL -->
+    <div class="modal-overlay" id="modalHist">
+        <div class="modal-card">
+            <div class="modal-header">
+                <span class="modal-title">Historial de Presupuestos (Local)</span>
+                <button class="btn secondary" id="btnCloseHist">X</button>
+            </div>
+            <div class="modal-body">
+                <div style="margin-bottom:15px; display:flex; gap:10px;">
+                    <input type="text" id="searchHist" placeholder="Buscar..."
+                        style="padding:8px; border-radius:4px; border:1px solid var(--border); flex:1">
+                    <select id="filterStatusHist"
+                        style="padding:8px; border-radius:4px; border:1px solid var(--border);">
+                        <option value="">Todos los estados</option>
+                        <option value="pendiente">Pendientes</option>
+                        <option value="aceptado">Aceptados</option>
+                        <option value="no_aceptado">No Aceptados</option>
+                    </select>
+                    <button class="btn secondary" id="btnExportHist">Exportar JSON</button>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Número</th>
+                            <th>Fecha</th>
+                            <th>Cliente</th>
+                            <th class="col-right">Total</th>
+                            <th class="col-center">Estado</th>
+                            <th class="col-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="histBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CATALOGO -->
+    <div class="modal-overlay" id="modalCat">
+        <div class="modal-card">
+            <div class="modal-header">
+                <span class="modal-title">Catálogo</span>
+                <button class="btn secondary" id="btnCloseCat">X</button>
+            </div>
+            <div class="modal-body">
+                <div style="margin-bottom:15px; display:flex; gap:10px; flex-wrap:wrap;">
+                    <input type="text" id="searchCat" placeholder="Buscar artículo..."
+                        style="flex:1; padding:8px; border:1px solid var(--border); border-radius:4px;">
+                    <input type="file" id="fileExcel" accept=".xlsx" class="no-print" style="display:none">
+                    <button class="btn secondary" onclick="document.getElementById('fileExcel').click()">Importar
+                        Excel</button>
+
+                    <input type="file" id="fileJsonCat" accept=".json" class="no-print" style="display:none">
+                    <button class="btn secondary" onclick="document.getElementById('fileJsonCat').click()">Importar
+                        JSON</button>
+                    <button class="btn secondary" id="btnExportCat">Exportar JSON</button>
+
+                    <button class="btn secondary" id="btnEmptyCat">Vaciar</button>
+                    <button class="btn" id="btnNewItemCat" style="margin-left:auto">+ Nuevo Artículo</button>
+                </div>
+
+                <div id="catPagination"
+                    style="margin-bottom:10px; display:flex; gap:5px; flex-wrap:wrap; align-items:center;"></div>
+
+                <!-- Editor de Artículo (Oculto por defecto) -->
+                <div id="catEditor"
+                    style="display:none; background:#f8fafc; padding:15px; border-radius:8px; margin-bottom:15px; border:1px solid var(--border);">
+                    <div style="font-weight:700; margin-bottom:10px;">Editor de Artículo</div>
+                    <div style="display:grid; grid-template-columns: 1fr 2fr 1fr; gap:10px; margin-bottom:10px;">
+                        <input id="editCatCode" placeholder="Código" class="clean-input"
+                            style="width:100%; border:1px solid var(--border)">
+                        <input id="editCatDesc" placeholder="Descripción" class="clean-input"
+                            style="width:100%; text-align:left; border:1px solid var(--border)">
+                        <input id="editCatPrice" placeholder="Precio" type="number" class="clean-input"
+                            style="width:100%; border:1px solid var(--border)">
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:10px;">
+                        <button class="btn secondary" onclick="closeCatEditor()">Cancelar</button>
+                        <button class="btn success" onclick="saveCatItem()">Guardar</button>
+                    </div>
+                </div>
+
+                <div id="catStatus" style="font-size:12px; color:var(--text-muted); margin-bottom:10px;"></div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Cód</th>
+                            <th>Desc</th>
+                            <th class="col-right">Precio</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="catBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CLIENTES -->
+    <div class="modal-overlay" id="modalCli">
+        <div class="modal-card">
+            <div class="modal-header">
+                <span class="modal-title">Gestión de Clientes</span>
+                <button class="btn secondary" id="btnCloseCli">X</button>
+            </div>
+            <div class="modal-body">
+                <div style="margin-bottom:15px; display:flex; gap:10px; flex-wrap:wrap">
+                    <input type="text" id="searchCli" placeholder="Buscar cliente..."
+                        style="flex:1; padding:8px; border-radius:4px; border:1px solid var(--border);">
+
+                    <button class="btn secondary" id="btnExportCli">Exportar</button>
+                    <input type="file" id="fileImportCli" accept=".json" style="display:none">
+                    <button class="btn secondary" onclick="$('fileImportCli').click()">Importar</button>
+
+                    <button class="btn" id="btnNewCli">+ Nuevo</button>
+                </div>
+
+                <!-- Client Editor -->
+                <div id="cliEditor"
+                    style="display:none; background:#f8fafc; padding:15px; border-radius:8px; margin-bottom:15px; border:1px solid var(--border);">
+                    <div style="font-weight:700; margin-bottom:10px;">Datos del Cliente</div>
+                    <div style="display:grid; gap:10px; margin-bottom:10px;">
+                        <input id="editCliName" placeholder="Nombre / Razón Social" class="clean-input"
+                            style="width:100%; border:1px solid var(--border)">
+                        <div style="display:grid; grid-template-columns: 1fr 2fr; gap:10px;">
+                            <input id="editCliNif" placeholder="NIF/CIF" class="clean-input"
+                                style="width:100%; border:1px solid var(--border)">
+                            <input id="editCliDir" placeholder="Dirección" class="clean-input"
+                                style="width:100%; border:1px solid var(--border)">
+                        </div>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                            <input id="editCliTel" placeholder="Teléfono" class="clean-input"
+                                style="width:100%; border:1px solid var(--border)">
+                            <input id="editCliEmail" placeholder="Email" class="clean-input"
+                                style="width:100%; border:1px solid var(--border)">
+                        </div>
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:10px;">
+                        <button class="btn secondary" onclick="closeCliEditor()">Cancelar</button>
+                        <button class="btn success" onclick="saveCliItem()">Guardar</button>
+                    </div>
+                </div>
+
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>NIF</th>
+                            <th class="col-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cliBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL SYNC -->
+    <div class="modal-overlay" id="modalSync">
+        <div class="modal-card" style="max-width:500px">
+            <div class="modal-header">
+                <span class="modal-title">Backups</span>
+                <button class="btn secondary" id="btnCloseSync">X</button>
+            </div>
+            <div class="modal-body" style="text-align:center;">
+                <p>Exporta todo para guardar copia o importar en otro PC.</p>
+                <div style="display:flex; justify-content:center; gap:20px; margin-top:20px;">
+                    <button class="btn" id="btnExportAll">Exportar Backup</button>
+
+                    <input type="file" id="fileImportAll" accept=".json" style="display:none">
+                    <button class="btn secondary" onclick="document.getElementById('fileImportAll').click()">Importar
+                        Backup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <script>
+        /**
+         * APP LOGIC - OFFLINE / LOCAL VERSION
+         */
+
+        // DOM Helpers
+        const $ = id => document.getElementById(id);
+        const uuid = () => Date.now().toString(36) + Math.random().toString(36).substr(2);
+        const fmtMoney = n => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+        const nowStr = () => new Date().toISOString().split('T')[0];
+
+        // Config
+        const IVA = 0.21;
+
+        // State
+        let data = {
+            lines: [],
+            currentId: null,
+            status: 'pendiente'
+        };
+
+        // Load DB from LocalStorage
+        window.db = {
+            clientes: JSON.parse(localStorage.getItem('clientes') || '[]'),
+            catalogo: {},
+            presupuestos: JSON.parse(localStorage.getItem('presupuestos') || '[]'),
+            counter: parseInt(localStorage.getItem('counter') || '0')
+        };
+
+        window.saveLocal = () => {
+            localStorage.setItem('presupuestos', JSON.stringify(window.db.presupuestos));
+            localStorage.setItem('clientes', JSON.stringify(window.db.clientes));
+            localStorage.setItem('counter', window.db.counter);
+        };
+
+        // --- IDB (IndexedDB) Adapter for Catalog ---
+        const IDB_NAME = "AppPresu", STORE = "cat";
+        const idb = {
+            open: () => new Promise((res, rej) => {
+                const r = indexedDB.open(IDB_NAME, 1);
+                r.onupgradeneeded = () => { r.result.createObjectStore(STORE) };
+                r.onsuccess = () => res(r.result);
+                r.onerror = () => rej(r.error);
+            }),
+            put: async (val) => { const d = await idb.open(); const tx = d.transaction(STORE, 'readwrite'); tx.objectStore(STORE).put(val, 'main'); },
+            get: async () => { const d = await idb.open(); return new Promise(r => { const req = d.transaction(STORE, 'readonly').objectStore(STORE).get('main'); req.onsuccess = () => r(req.result) }); }
+        };
+
+        // --- MAIN ---
+        window.onload = function () {
+            initAppLogic();
+        };
+
+        function initAppLogic() {
+            console.log("Starting Local App...");
+            // Bind Main App Events
+            bindAppEvents();
+
+            // Init Defaults
+            $('docFecha').value = nowStr();
+            const next = (db.counter || 0) + 1;
+                        $('docNumero').value = String(next).padStart(6, '0');
+            // addLine(); // Removed per user request (start empty)
+
+            // Load Catalog Cache
+            idb.get().then(c => { if (c) db.catalogo = c; });
+        }
+
+        // --- BIND EVENTS ---
+        function bindAppEvents() {
+            const btnGuardar = $('btnGuardar');
+            if (btnGuardar) btnGuardar.onclick = saveDoc;
+
+            const btnCerrar = $('btnCerrar');
+            if (btnCerrar) btnCerrar.onclick = closeAndBackup;
+
+            $('btnAddLinea').onclick = () => addLine();
+            $('btnCleanLines').onclick = () => { data.lines = []; renderLines(); };
+            const btnNuevo = $('btnNuevo'); if (btnNuevo) btnNuevo.onclick = resetDoc;
+
+            // Historial
+            $('btnHistorial').onclick = () => { renderHist(); $('modalHist').style.display = 'flex'; };
+            $('btnCloseHist').onclick = () => $('modalHist').style.display = 'none';
+            $('searchHist').oninput = renderHist;
+            $('filterStatusHist').onchange = renderHist;
+            $('btnExportHist').onclick = () => downloadJson(db.presupuestos, 'historial.json');
+
+            // Catalog
+            $('btnOpenCatalogo').onclick = () => { renderCat(); $('modalCat').style.display = 'flex'; };
+            $('btnCloseCat').onclick = () => $('modalCat').style.display = 'none';
+            $('searchCat').oninput = () => { catPage = 1; renderCat(); };
+            $('btnEmptyCat').onclick = () => { if (confirm('¿Borrar catálogo?')) { db.catalogo = {}; idb.put({}); renderCat(); } };
+            $('btnNewItemCat').onclick = () => {
+                $('catEditor').style.display = 'block';
+                $('editCatCode').value = ''; $('editCatDesc').value = ''; $('editCatPrice').value = '';
+                $('editCatCode').focus();
+            };
+
+            // Clients
+            $('btnOpenClientes').onclick = () => { renderCli(); $('modalCli').style.display = 'flex'; };
+            $('btnCloseCli').onclick = () => $('modalCli').style.display = 'none';
+            $('searchCli').oninput = renderCli;
+
+            $('btnNewCli').onclick = () => {
+                $('cliEditor').style.display = 'block';
+                $('editCliName').value = ''; $('editCliNif').value = ''; $('editCliDir').value = '';
+                $('editCliTel').value = ''; $('editCliEmail').value = '';
+                $('editCliName').focus();
+            };
+            $('btnExportCli').onclick = () => downloadJson(db.clientes, 'clientes.json');
+            $('fileImportCli').onchange = importCli;
+
+            // Sync/Backup
+            $('btnSync').onclick = () => $('modalSync').style.display = 'flex';
+            $('btnCloseSync').onclick = () => $('modalSync').style.display = 'none';
+
+            $('fileImportAll').onchange = importBackup;
+            $('btnExportAll').onclick = exportBackup;
+
+            // Print
+            $('btnPrint').onclick = () => window.print();
+
+            // WhatsApp
+            const btnWhat = $('btnWhat');
+            if (btnWhat) {
+                btnWhat.onclick = async () => {
+                    const btn = $('btnWhat');
+                    const oldText = btn.textContent;
+                    btn.textContent = 'Generando...';
+                    try {
+                        const element = document.querySelector('.sheet');
+                        const opt = { margin: 0, filename: `Presupuesto_${$('docNumero').value}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } };
+
+                        const pdfBlob = await html2pdf().set(opt).from(element).output('blob');
+                        const file = new File([pdfBlob], opt.filename, { type: 'application/pdf' });
+
+                        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                            await navigator.share({ files: [file], title: opt.filename, text: 'Adjunto presupuesto.' });
+                        } else {
+                            const url = URL.createObjectURL(pdfBlob);
+                            const a = document.createElement('a'); a.href = url; a.download = opt.filename; a.click();
+                            URL.revokeObjectURL(url);
+                            setTimeout(() => {
+                                const txt = `Hola, adjunto presupuesto ${$('docNumero').value}`;
+                                window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`);
+                            }, 1000);
+                        }
+                    } catch (e) {
+                        console.error(e);
+                        alert('Error generando PDF: ' + e.message);
+                    } finally {
+                        btn.textContent = oldText;
+                    }
+                };
+            }
+
+            // Import Excel/Json
+            $('fileExcel').onchange = importExcel;
+            $('fileJsonCat').onchange = importJsonCat;
+            $('btnExportCat').onclick = exportJsonCat;
+        }
+
+        // --- CORE LOGIC IMPLEMENTATION ---
+
+        // Lines
+        function addOrIncrementLine(item = {}) {
+            const code = String(item.code || '').trim();
+            if (code) {
+                const idx = data.lines.findIndex(l => String(l.code || '').trim() === code);
+                if (idx >= 0) {
+                    data.lines[idx].cant = (parseFloat(data.lines[idx].cant) || 0) + (parseFloat(item.cant) || 1);
+                    // Si no tenía desc/price, rellena
+                    if (!data.lines[idx].desc && item.desc) data.lines[idx].desc = item.desc;
+                    if (!data.lines[idx].price && item.price) data.lines[idx].price = item.price;
+                    renderLines();
+                    return;
+                }
+            }
+            data.lines.push({ code: code, desc: item.desc || '', cant: item.cant || 1, price: item.price || 0 });
+            renderLines();
+        }
+
+        function addLine(item = {}) {
+            // Mantengo addLine para botones existentes, pero por defecto suma si el código ya existe
+            addOrIncrementLine(item);
+        }
+        function renderLines() {
+            const tbody = $('linesBody');
+            tbody.innerHTML = '';
+            let base = 0;
+            data.lines.forEach((l, idx) => {
+                const tr = document.createElement('tr');
+                const sub = l.cant * l.price;
+                base += sub;
+                tr.innerHTML = `
+          <td><input value="${l.code}" oninput="updateLine(${idx}, 'code', this.value)"></td>
+          <td><input value="${l.desc}" oninput="updateLine(${idx}, 'desc', this.value)"></td>
+          <td class="col-center"><input type="number" value="${l.cant}" oninput="updateLine(${idx}, 'cant', this.value)" style="text-align:center"></td>
+          <td class="col-right"><input type="number" value="${l.price}" oninput="updateLine(${idx}, 'price', this.value)" style="text-align:right"></td>
+          <td class="col-right" style="padding-top:14px; font-weight:500">${fmtMoney(sub)}</td>
+          <td class="col-center no-print"><button class="btn danger btn-icon" onclick="removeLine(${idx})" style="padding:4px 8px;">×</button></td>
+        `;
+                tbody.appendChild(tr);
+            });
+            $('lblBase').textContent = fmtMoney(base);
+            $('lblTotal').textContent = fmtMoney(base * (1 + IVA));
+        }
+        window.updateLine = (i, f, v) => {
+            if (f === 'cant' || f === 'price') v = parseFloat(v) || 0;
+
+            // Si el usuario cambia el CÓDIGO, intenta autocompletar desde catálogo
+            if (f === 'code') {
+                const code = String(v || '').trim();
+                data.lines[i].code = code;
+
+                // Autorrelleno si existe en catálogo
+                const it = db.catalogo && db.catalogo[code];
+                if (it) {
+                    if (!data.lines[i].desc) data.lines[i].desc = it.desc || '';
+                    if (!data.lines[i].price || data.lines[i].price === 0) data.lines[i].price = parseFloat(it.price) || 0;
+                    if (!data.lines[i].cant || data.lines[i].cant === 0) data.lines[i].cant = 1;
+                }
+
+                // Si el código ya existe en otra línea, sumamos cantidades y eliminamos duplicado
+                const firstIdx = data.lines.findIndex((l, idx) => idx !== i && String(l.code || '').trim() === code);
+                if (code && firstIdx >= 0) {
+                    data.lines[firstIdx].cant = (parseFloat(data.lines[firstIdx].cant) || 0) + (parseFloat(data.lines[i].cant) || 0);
+                    // Completar datos si faltan
+                    if (!data.lines[firstIdx].desc && data.lines[i].desc) data.lines[firstIdx].desc = data.lines[i].desc;
+                    if ((!data.lines[firstIdx].price || data.lines[firstIdx].price === 0) && data.lines[i].price) data.lines[firstIdx].price = data.lines[i].price;
+                    data.lines.splice(i, 1);
+                }
+
+                renderLines();
+                return;
+            }
+
+            data.lines[i][f] = v;
+            renderLines(); // Simple re-render
+        };
+        window.removeLine = (i) => {
+            data.lines.splice(i, 1);
+            renderLines();
+        };
+
+        // Actions
+        async function saveDoc() {
+            try {
+                const cli = {
+                    nombre: $('cliNombre').value,
+                    nif: $('cliNif').value,
+                    direccion: $('cliDireccion').value,
+                    contacto: $('cliContacto').value
+                };
+                const numTxt = $('docNumero').value.replace(/\D/g, '');
+                const numInt = parseInt(numTxt) || 0;
+
+                if (!data.currentId) {
+                    data.currentId = uuid();
+                    data.status = 'pendiente';
+                    if (numInt > db.counter) db.counter = numInt;
+                }
+
+                const totalVal = parseFloat($('lblTotal').textContent.replace(/[^\d,]/g, '').replace(',', '.')) || 0;
+
+                const docData = {
+                    id: data.currentId,
+                    numero: $('docNumero').value,
+                    fecha: $('docFecha').value,
+                    cliente: cli,
+                    lines: data.lines,
+                    total: totalVal,
+                    status: data.status,
+                    ts: Date.now()
+                };
+
+                // SAVE LOCAL ONLY
+                const idx = db.presupuestos.findIndex(p => p.id === docData.id);
+                if (idx >= 0) db.presupuestos[idx] = docData;
+                else db.presupuestos.push(docData);
+
+                // Save Client to Cache automatically (update basic info if changed)
+                // Note: This simple save only updates basic fields. For full contact info update, use Client Manager.
+                const cliIdx = db.clientes.findIndex(c => c.nif === cli.nif);
+                if (cli.nif && cli.nombre) {
+                    if (cliIdx >= 0) {
+                        // Optional: Update contact info if empty in DB?
+                        // Let's just update common fields.
+                        db.clientes[cliIdx].nombre = cli.nombre;
+                        db.clientes[cliIdx].direccion = cli.direccion;
+                        // If we want to save contact from main form to client DB:
+                        // db.clientes[cliIdx].contacto = cli.contacto; 
+                        // But we split tel/email in DB. Let's leave it simple: 
+                        // Main form "contacto" is a free text field. Client DB has specific Tel/Email.
+                    } else {
+                        db.clientes.push(cli);
+                    }
+                }
+
+                saveLocal();
+                alert('Guardado Localmente');
+                renderHist();
+
+            } catch (e) {
+                console.error("CRITICAL SAVE ERROR:", e);
+                alert("Error Critico al Guardar: " + e.message);
+            }
+        }
+
+        function resetDoc() {
+            data.lines = []; data.currentId = null; data.status = 'pendiente';
+            // const year = new Date().getFullYear(); // Removed year prefix
+            const next = (db.counter || 0) + 1;
+            $('docNumero').value = String(next).padStart(6, '0');
+            $('cliNombre').value = ''; $('cliNif').value = ''; $('cliDireccion').value = ''; $('cliContacto').value = '';
+            // addLine(); // Removed per user request
+            renderLines(); // Explicitly render empty table
+        }
+
+        // Globals needed for HTML onclicks
+        window.loadDoc = (id) => {
+            const d = db.presupuestos.find(p => p.id === id);
+            if (d) {
+                data.lines = d.lines || [];
+                data.currentId = d.id;
+                data.status = d.status || 'pendiente';
+                $('docNumero').value = d.numero;
+                $('docFecha').value = d.fecha;
+                if (d.cliente) {
+                    $('cliNombre').value = d.cliente.nombre;
+                    $('cliNif').value = d.cliente.nif;
+                    $('cliDireccion').value = d.cliente.direccion;
+                    $('cliContacto').value = d.cliente.contacto || '';
+                }
+                renderLines();
+                $('modalHist').style.display = 'none';
+            }
+        };
+
+        window.delDoc = async (id) => {
+            if (confirm('¿Eliminar?')) {
+                db.presupuestos = db.presupuestos.filter(p => p.id !== id);
+                saveLocal();
+                renderHist();
+            }
+        };
+
+        window.cycleStatus = async (id) => {
+            const p = db.presupuestos.find(x => x.id === id);
+            if (!p) return;
+            let next = 'pendiente';
+            if (p.status == 'pendiente') next = 'aceptado';
+            else if (p.status == 'aceptado') next = 'no_aceptado';
+
+            p.status = next;
+            saveLocal();
+            renderHist();
+        };
+
+        function renderHist() {
+            const tbody = $('histBody'); tbody.innerHTML = '';
+            const term = $('searchHist').value.toLowerCase();
+            const statusFilter = $('filterStatusHist').value;
+            const list = db.presupuestos.filter(p => {
+                const m1 = p.numero.toLowerCase().includes(term) || (p.cliente ? p.cliente.nombre : '').toLowerCase().includes(term);
+                const m2 = !statusFilter || p.status === statusFilter;
+                return m1 && m2;
+            }).sort((a, b) => b.ts - a.ts);
+
+            list.forEach(p => {
+                let badge = 'Pendiente'; let cls = 'badge-pend';
+                if (p.status == 'aceptado') { badge = 'Aceptado'; cls = 'badge-ok'; }
+                if (p.status == 'no_aceptado') { badge = 'No Aceptado'; cls = 'badge-no'; }
+
+                const tr = document.createElement('tr');
+                if (p.status) tr.className = `state-${p.status.replace('_', '-')}`;
+
+                tr.innerHTML = `
+           <td>${p.numero}</td>
+           <td>${p.fecha}</td>
+           <td>${p.cliente ? p.cliente.nombre : ''}</td>
+           <td class="col-right">${fmtMoney(p.total)}</td>
+           <td class="col-center"><div style="cursor:pointer" onclick="cycleStatus('${p.id}')"><span class="badge ${cls}">${badge}</span></div></td>
+           <td class="col-center">
+             <button class="btn secondary btn-icon" onclick="loadDoc('${p.id}')">📂</button>
+             <button class="btn danger btn-icon" onclick="delDoc('${p.id}')">🗑</button>
+           </td>
+         `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Catalog & Client Helpers
+        // (Simplifying for space - Full implementation preserved)
+        // Catalog Pagination State
+        let catPage = 1;
+        const CAT_ITEMS_PER_PAGE = 50;
+
+        function renderCat() {
+            const tbody = $('catBody'); tbody.innerHTML = '';
+            const term = $('searchCat').value.toLowerCase();
+
+            // Filter
+            const allKeys = Object.keys(db.catalogo).filter(k => {
+                const it = db.catalogo[k] || {};
+                const d = String(it.desc || '');
+                return String(k).toLowerCase().includes(term) || d.toLowerCase().includes(term);
+            });
+
+            // Calc Pages
+            const totalPages = Math.ceil(allKeys.length / CAT_ITEMS_PER_PAGE) || 1;
+            if (catPage > totalPages) catPage = totalPages;
+            if (catPage < 1) catPage = 1;
+
+            // Slice
+            const start = (catPage - 1) * CAT_ITEMS_PER_PAGE;
+            const end = start + CAT_ITEMS_PER_PAGE;
+            const keys = allKeys.slice(start, end);
+
+            $('catStatus').textContent = `Mostrando ${keys.length} (Total: ${allKeys.length}) | Pág ${catPage} de ${totalPages}`;
+
+            // Render Items
+            keys.forEach(k => {
+                const i = db.catalogo[k];
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${i.code}</td><td>${i.desc}</td><td class="col-right">${fmtMoney(i.price)}</td>
+          <td class="col-center">
+            <button class="btn secondary" onclick="editCatItem('${k}')" style="padding:4px">✎</button>
+            <button class="btn danger" onclick="delCatItem('${k}')" style="padding:4px">🗑</button>
+            <button class="btn secondary" onclick="useCatItem('${k}')" style="padding:4px">Usar</button>
+          </td>`;
+                tbody.appendChild(tr);
+            });
+
+            // Render Pagination
+            const pagDiv = $('catPagination');
+            pagDiv.innerHTML = '';
+
+            // Btn Prev
+            const btnPrev = document.createElement('button');
+            btnPrev.className = 'btn secondary'; /* btn-icon */
+            btnPrev.innerHTML = '<';
+            btnPrev.disabled = catPage === 1;
+            btnPrev.onclick = () => { catPage--; renderCat(); };
+            pagDiv.appendChild(btnPrev);
+
+            // Page Numbers (Show window of pages if too many, user asked for "numbers at top")
+            // Let's show all if reasonable, or window. 
+            // If user has 1000 items -> 20 pages. We can show 20 buttons.
+            // If user has 10000 items -> 200 pages. That breaks UI.
+            // Let's cap at max 10 buttons and use ... if needed, or just scrolling div.
+            // User requested "ver todos los numeros". I'll make the div scrollable horizontally if it overflows.
+
+            const numsDiv = document.createElement('div');
+            numsDiv.style = "display:flex; gap:5px; overflow-x:auto; max-width:600px; padding-bottom:5px;";
+
+            for (let i = 1; i <= totalPages; i++) {
+                const btn = document.createElement('button');
+                btn.className = (i === catPage) ? 'btn' : 'btn secondary';
+                btn.style.padding = "4px 10px";
+                btn.textContent = i;
+                btn.onclick = () => { catPage = i; renderCat(); };
+                numsDiv.appendChild(btn);
+            }
+            pagDiv.appendChild(numsDiv);
+
+            // Btn Next
+            const btnNext = document.createElement('button');
+            btnNext.className = 'btn secondary';
+            btnNext.innerHTML = '>';
+            btnNext.disabled = catPage === totalPages;
+            btnNext.onclick = () => { catPage++; renderCat(); };
+            pagDiv.appendChild(btnNext);
+        }
+
+        window.saveCatItem = () => {
+            const c = $('editCatCode').value.trim(); const d = $('editCatDesc').value.trim(); const p = parseFloat($('editCatPrice').value) || 0;
+            if (!c || !d) { alert("Datos faltantes"); return; }
+            db.catalogo[c] = { code: c, desc: d, price: p };
+            idb.put(db.catalogo); renderCat(); closeCatEditor();
+        };
+        window.closeCatEditor = () => $('catEditor').style.display = 'none';
+        window.editCatItem = (k) => {
+            const i = db.catalogo[k];
+            $('catEditor').style.display = 'block'; $('editCatCode').value = i.code; $('editCatDesc').value = i.desc; $('editCatPrice').value = i.price;
+        };
+        window.delCatItem = (k) => { if (confirm('¿Borrar?')) { delete db.catalogo[k]; idb.put(db.catalogo); renderCat(); } };
+        window.useCatItem = (k) => { const i = db.catalogo[k]; addLine({ code: i.code, desc: i.desc, price: i.price }); $('modalCat').style.display = 'none'; };
+
+        function renderCli() {
+            const tbody = $('cliBody'); tbody.innerHTML = '';
+            const term = $('searchCli').value.toLowerCase();
+            db.clientes.filter(c => c.nombre.toLowerCase().includes(term) || (c.nif && c.nif.toLowerCase().includes(term))).forEach(c => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${c.nombre}</td><td>${c.nif || ''}</td>
+                  <td class="col-center">
+                    <button class="btn secondary" onclick="editCli('${c.nif}')" style="padding:4px">✎</button>
+                    <button class="btn danger" onclick="delCli('${c.nif}')" style="padding:4px">🗑</button>
+                    <button class="btn secondary" onclick="useCli('${c.nif}')" style="padding:4px">Usar</button>
+                  </td>`;
+                tbody.appendChild(tr);
+            });
+        }
+        window.saveCliItem = () => {
+            const name = $('editCliName').value.trim();
+            const nif = $('editCliNif').value.trim();
+            const dir = $('editCliDir').value.trim();
+            const tel = $('editCliTel').value.trim();
+            const email = $('editCliEmail').value.trim();
+
+            if (!name) { alert("El nombre es obligatorio"); return; }
+
+            const existingIdx = db.clientes.findIndex(c => (nif && c.nif === nif) || (!nif && c.nombre === name));
+
+            const newCli = { nombre: name, nif: nif, direccion: dir, tel: tel, email: email };
+
+            if (existingIdx >= 0) {
+                db.clientes[existingIdx] = newCli;
+            } else {
+                db.clientes.push(newCli);
+            }
+
+            saveLocal();
+            renderCli();
+            closeCliEditor();
+        };
+        window.closeCliEditor = () => $('cliEditor').style.display = 'none';
+        window.editCli = (nif) => {
+            const c = db.clientes.find(x => x.nif === nif);
+            if (c) {
+                $('cliEditor').style.display = 'block';
+                $('editCliName').value = c.nombre;
+                $('editCliNif').value = c.nif;
+                $('editCliDir').value = c.direccion || '';
+                $('editCliTel').value = c.tel || '';
+                $('editCliEmail').value = c.email || '';
+            }
+        };
+        window.delCli = (nif) => {
+            if (confirm("¿Eliminar Cliente?")) {
+                db.clientes = db.clientes.filter(x => x.nif !== nif);
+                saveLocal();
+                renderCli();
+            }
+        };
+        window.useCli = (nif) => {
+            const c = db.clientes.find(x => x.nif === nif);
+            if (c) {
+                $('cliNombre').value = c.nombre;
+                $('cliNif').value = c.nif;
+                $('cliDireccion').value = c.direccion;
+                // Construct contact string
+                let contact = [];
+                if (c.tel) contact.push(c.tel);
+                if (c.email) contact.push(c.email);
+                $('cliContacto').value = contact.join(' - ');
+            }
+            $('modalCli').style.display = 'none';
+        };
+
+        async function importCli(e) {
+            const f = e.target.files[0]; if (!f) return;
+            try {
+                const imported = JSON.parse(await f.text());
+                if (Array.isArray(imported)) {
+                    // Merge strategy: Overwrite by NIF, add others
+                    imported.forEach(newC => {
+                        const idx = db.clientes.findIndex(c => c.nif === newC.nif);
+                        if (idx >= 0) db.clientes[idx] = newC;
+                        else db.clientes.push(newC);
+                    });
+                    saveLocal();
+                    renderCli();
+                    alert(`Importados/Actualizados ${imported.length} clientes`);
+                } else {
+                    alert("Formato incorrecto. Debe ser una lista de clientes.");
+                }
+            } catch (ex) { alert("Error al importar: " + ex.message); }
+            e.target.value = ''; // reset file input
+        }
+
+        // Backup / Import
+        function downloadJson(obj, name) {
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' }));
+            a.download = name;
+            a.click();
+        }
+        function exportBackup() {
+            const b = { ts: Date.now(), presupuestos: db.presupuestos, catalogo: db.catalogo, clientes: db.clientes, counter: db.counter };
+            downloadJson(b, 'backup_local.json');
+        }
+        async function importBackup(e) {
+            const f = e.target.files[0]; if (!f) return;
+            try {
+                const b = JSON.parse(await f.text());
+                if ('counter' in b) db.counter = parseInt(b.counter)||0;
+                if ('catalogo' in b && b.catalogo) {
+                    db.catalogo = b.catalogo;
+                    await idb.put(db.catalogo); // AWAIT the IndexedDB write
+                }
+                if ('presupuestos' in b && Array.isArray(b.presupuestos)) {
+                    // Merge or Replace? Let's just user overwrite for simplicity in restore
+                    db.presupuestos = b.presupuestos;
+                }
+                if ('clientes' in b && Array.isArray(b.clientes)) {
+                    db.clientes = b.clientes; // Also restore clients if present
+                }
+                saveLocal();
+                alert("Backup local restaurado");
+                location.reload();
+            } catch (e) { alert("Error import " + e.message); }
+        }
+
+        // Excel Import
+        async function importExcel(e) {
+            // Requires xlsx lib loaded
+            const f = e.target.files[0]; if (!f) return;
+            try {
+                const ab = await f.arrayBuffer();
+                const wb = XLSX.read(ab, { type: 'array' });
+                const json = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+                let cnt = 0;
+                json.forEach(r => {
+                    const c = Object.values(r)[0];
+                    const keys = Object.keys(r);
+                    const d = r['Descripcion'] || r['desc'] || r[keys[1]] || '';
+                    const p = r['Precio'] || r['price'] || r[keys[keys.length - 1]] || 0;
+                    if (c) { db.catalogo[String(c)] = { code: String(c), desc: String(d), price: parseFloat(p) }; cnt++; }
+                });
+                await idb.put(db.catalogo); // AWAIT the IndexedDB write
+                renderCat(); // Refresh the catalog view
+                alert(`Importados ${cnt} items`);
+            } catch (e) { alert("Error Excel: " + e.message); }
+        }
+        async function importJsonCat(e) {
+            const f = e.target.files[0]; if (!f) return;
+            try {
+                const b = JSON.parse(await f.text());
+                let items = b.items || b;
+                Object.assign(db.catalogo, items);
+                await idb.put(db.catalogo); // AWAIT the IndexedDB write
+                renderCat(); // Refresh the catalog view
+                alert("Catalogo importado");
+            } catch (e) { alert("Error al importar catálogo: " + e.message); }
+        }
+        function exportJsonCat() { downloadJson(db.catalogo, 'catalogo.json'); }
+
+        // Logic for "Cerrar y Copiar"
+        async function closeAndBackup() {
+            // 1. Save state
+            saveLocal();
+
+            // 2. Prepare Backup Data
+            const b = {
+                ts: Date.now(),
+                presupuestos: db.presupuestos,
+                catalogo: db.catalogo,
+                clientes: db.clientes,
+                counter: db.counter
+            };
+
+            const fileName = `Copia_Presupuestos_${new Date().toISOString().slice(0,10)}.json`;
+
+            try {
+                // Attempt modern "Save As" allowing overwrite if browser supports it
+                if (window.showSaveFilePicker) {
+                    const handle = await window.showSaveFilePicker({
+                        suggestedName: fileName,
+                        types: [{ description: 'Backup JSON', accept: { 'application/json': ['.json'] } }]
+                    });
+                    const writable = await handle.createWritable();
+                    await writable.write(JSON.stringify(b, null, 2));
+                    await writable.close();
+                    alert("Copia guardada correctamente. Puedes cerrar la ventana.");
+                    window.close(); // Try to close
+                } else {
+                    // Fallback
+                    downloadJson(b, fileName);
+                    alert("Copia descargada. Guárdala en tu carpeta 'Copia Presupuestos'.");
+                    window.close();
+                }
+            } catch (e) {
+                // User cancelled or error
+                if (e.name !== 'AbortError') alert("Error al guardar copia: " + e.message);
+            }
+        }
+
+    </script>
+
+</body>
+
+</html>
